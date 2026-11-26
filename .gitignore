@@ -1,0 +1,35 @@
+# Archivos temporales de Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Archivos temporales de Office
+~$*
+*.tmp
+
+# Credenciales y configuraciones privadas
+.env
+.env.*
+!.env.example
+credentials.json
+secrets.json
+*.pem
+*.key
+
+# Archivos internos de SQL Server
+*.mdf
+*.ldf
+*.ndf
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# Configuraciones locales
+.vscode/
+.idea/
+
+# Dataset original pesado
+**/Datos originales/

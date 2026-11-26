@@ -1,0 +1,151 @@
+USE DB_EsSalud_BI;
+GO
+
+-- CORRECCION GEOGRAFICA
+
+SET XACT_ABORT ON;
+
+BEGIN TRY
+
+    BEGIN TRANSACTION;
+
+    -- 1. Mostrar registros antes de la correccion
+    SELECT
+        SES_DESRED,
+        SES_DESCAS,
+        DEPARTAMENTO,
+        PROVINCIA,
+        DISTRITO,
+        UBIGEO,
+        COUNT_BIG(*) AS TotalRegistros
+    FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+    WHERE ALERTA_GEOGRAFICA = 1
+    GROUP BY
+        SES_DESRED,
+        SES_DESCAS,
+        DEPARTAMENTO,
+        PROVINCIA,
+        DISTRITO,
+        UBIGEO;
+
+    -- 2. Aplicar correccion geografica
+    UPDATE dbo.STG_CONSULTA_EXTERNA_LIMPIA
+    SET
+        DEPARTAMENTO = N'PUNO',
+        PROVINCIA = N'AZANGARO',
+        DISTRITO = N'AZANGARO',
+        UBIGEO = '210201',
+        ALERTA_GEOGRAFICA = 0
+
+    WHERE SES_DESRED = N'JULIACA'
+      AND SES_DESCAS = N'AZANGARO'
+      AND DEPARTAMENTO = N'AZANGARO'
+      AND PROVINCIA = N'AZANGARO'
+      AND DISTRITO = '210201'
+      AND UBIGEO = '202201'
+      AND ALERTA_GEOGRAFICA = 1;
+
+    DECLARE @Corregidos INT = @@ROWCOUNT;
+
+    IF @Corregidos NOT IN (0, 188)
+        THROW 50004,
+        'Cantidad inesperada de registros corregidos.', 1;
+
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+        WHERE ALERTA_GEOGRAFICA = 1
+    )
+        THROW 50005,
+        'Existen alertas geograficas pendientes.', 1;
+
+    COMMIT TRANSACTION;
+
+    SELECT @Corregidos AS RegistrosCorregidos;
+
+END TRY
+BEGIN CATCH
+
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+
+    THROW;
+
+END CATCH;
+GO
+
+-- VALIDAR LA CORRECCION
+
+SELECT
+    SES_DESRED,
+    SES_DESCAS,
+    DEPARTAMENTO,
+    PROVINCIA,
+    DISTRITO,
+    UBIGEO,
+    COUNT_BIG(*) AS TotalRegistros
+
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+
+WHERE SES_DESCAS = N'AZANGARO'
+  AND SES_DESRED = N'JULIACA'
+
+GROUP BY
+    SES_DESRED,
+    SES_DESCAS,
+    DEPARTAMENTO,
+    PROVINCIA,
+    DISTRITO,
+    UBIGEO;
+
+-- VALIDAR EL NUMERO DE DEPARTAMENTOS
+
+SELECT
+    COUNT(DISTINCT DEPARTAMENTO)
+        AS TotalDepartamentos
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA;
+
+SELECT
+    DEPARTAMENTO,
+    COUNT_BIG(*) AS TotalRegistros
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+GROUP BY DEPARTAMENTO
+ORDER BY DEPARTAMENTO;
+
+-- ACTIVIDAD CON PROBLEMAS DE CODIFICACION
+
+SELECT
+    DES_ACT,
+    COUNT_BIG(*) AS TotalRegistros,
+    MIN(CANTIDAD) AS ValorMinimo,
+    MAX(CANTIDAD) AS ValorMaximo,
+    AVG(CONVERT(DECIMAL(18,2), CANTIDAD))
+        AS PromedioSimple
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+WHERE ALERTA_CODIFICACION = 1
+GROUP BY DES_ACT;
+
+-- VALIDACION FINAL
+
+SELECT
+    COUNT_BIG(*) AS TotalRegistros,
+
+    COUNT(DISTINCT PERIODO)
+        AS TotalPeriodos,
+
+    COUNT(DISTINCT DEPARTAMENTO)
+        AS TotalDepartamentos,
+
+    COUNT(DISTINCT SES_DESRED)
+        AS TotalRedes,
+
+    COUNT(DISTINCT DES_ACT)
+        AS TotalActividades,
+
+    SUM(CAST(ALERTA_GEOGRAFICA AS INT))
+        AS AlertasGeograficas,
+
+    SUM(CAST(ALERTA_CODIFICACION AS INT))
+        AS AlertasCodificacion
+
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA;

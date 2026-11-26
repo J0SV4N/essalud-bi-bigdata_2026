@@ -1,0 +1,95 @@
+-- COMPARAR REGISTROS ANTES Y DESPUES
+
+SELECT
+    'ANTES DE LIMPIEZA' AS Etapa,
+    COUNT_BIG(*) AS TotalRegistros
+FROM dbo.STG_CONSULTA_EXTERNA
+
+UNION ALL
+
+SELECT
+    'DESPUES DE LIMPIEZA',
+    COUNT_BIG(*)
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA;
+
+-- VALIDAR SERVICIOS SIN DESCRIPCION
+
+SELECT
+    COUNT_BIG(*) AS TotalRegistros,
+
+    SUM(CASE
+        WHEN DES_SER IS NULL
+          OR TRIM(DES_SER) = ''
+        THEN 1 ELSE 0
+    END) AS ServiciosNulos,
+
+    SUM(CASE
+        WHEN DES_SER = N'SIN SERVICIO ESPECIFICADO'
+        THEN 1 ELSE 0
+    END) AS ServiciosClasificados
+
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA;
+
+-- VALIDAR DEPARTAMENTOS NORMALIZADOS
+
+SELECT
+    DEPARTAMENTO,
+    COUNT_BIG(*) AS TotalRegistros
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+GROUP BY DEPARTAMENTO
+ORDER BY DEPARTAMENTO;
+
+-- VALIDAR INCIDENCIAS PENDIENTES
+
+SELECT
+    SUM(CAST(ALERTA_GEOGRAFICA AS INT))
+        AS RegistrosGeograficosPorRevisar,
+
+    SUM(CAST(ALERTA_CODIFICACION AS INT))
+        AS RegistrosCodificacionPorRevisar
+
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA;
+
+-- VALIDAR EL IMPACTO DE LA ELIMINACION DE DUPLICADOS
+
+WITH Original AS
+(
+    SELECT
+        TRIM(DES_ACT) AS Actividad,
+        SUM(CONVERT(BIGINT, CONVERT(
+            DECIMAL(19,4), CANTIDAD
+        ))) AS CantidadOriginal
+    FROM dbo.STG_CONSULTA_EXTERNA
+    GROUP BY TRIM(DES_ACT)
+),
+Limpia AS
+(
+    SELECT
+        DES_ACT AS Actividad,
+        SUM(CONVERT(BIGINT, CANTIDAD))
+            AS CantidadLimpia
+    FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+    GROUP BY DES_ACT
+)
+SELECT
+    O.Actividad,
+    O.CantidadOriginal,
+    L.CantidadLimpia,
+    O.CantidadOriginal - L.CantidadLimpia
+        AS Diferencia
+FROM Original O
+INNER JOIN Limpia L
+    ON O.Actividad = L.Actividad
+ORDER BY O.Actividad;
+
+-- VALIDAR LOS PERIODOS CONSERVADOS
+
+SELECT
+    YEAR(PERIODO) AS Anio,
+    MONTH(PERIODO) AS Mes,
+    COUNT_BIG(*) AS TotalRegistros
+FROM dbo.STG_CONSULTA_EXTERNA_LIMPIA
+GROUP BY
+    YEAR(PERIODO),
+    MONTH(PERIODO)
+ORDER BY Anio, Mes;

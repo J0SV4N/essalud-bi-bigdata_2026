@@ -1,0 +1,65 @@
+USE DB_EsSalud_BI;
+GO
+
+-- VERIFICAR LA CREACION DE LOS PROCEDIMIENTOS
+
+SELECT
+    name AS NombreProcedimiento,
+    create_date AS FechaCreacion,
+    modify_date AS FechaModificacion
+FROM sys.procedures
+WHERE name IN
+(
+    'SP_VALIDAR_DATAMART',
+    'SP_CONSULTAS_POR_PERIODO',
+    'SP_RECURSOS_ASISTENCIALES'
+)
+ORDER BY name;
+GO
+
+-- EJECUTAR LA VALIDACION DEL DATA MART
+
+EXEC dbo.SP_VALIDAR_DATAMART;
+GO
+
+-- CONSULTAR LAS ATENCIONES A NIVEL NACIONAL
+
+EXEC dbo.SP_CONSULTAS_POR_PERIODO
+    @Anio = 2022,
+    @Mes = 12,
+    @Departamento = NULL;
+GO
+
+-- CONSULTAR LAS ATENCIONES DE LIMA 
+
+EXEC dbo.SP_CONSULTAS_POR_PERIODO
+    @Anio = 2022,
+    @Mes = 12,
+    @Departamento = N'LIMA';
+GO
+
+-- CONSULTAR LOS RECURSOS ASISTENCIALES DE PUNO
+
+EXEC dbo.SP_RECURSOS_ASISTENCIALES
+    @Anio = 2022,
+    @Mes = 12,
+    @Departamento = N'PUNO';
+GO
+
+-- PRUEBA DE CONTROL DE ERRORES
+
+BEGIN TRY
+
+    EXEC dbo.SP_CONSULTAS_POR_PERIODO
+        @Anio = 2022,
+        @Mes = 3;
+
+END TRY
+BEGIN CATCH
+
+    SELECT
+        ERROR_NUMBER() AS CodigoError,
+        ERROR_MESSAGE() AS MensajeError;
+
+END CATCH;
+GO
