@@ -1,0 +1,10 @@
+﻿Escenario,Medicion,Tiempo_ms,CPU_ms,Lecturas_logicas,Lecturas_fisicas,Filas
+Sin índice adicional,1,6,0,716,0,32
+Sin índice adicional,2,7,16,716,0,32
+Sin índice adicional,3,6,0,716,0,32
+Índice simple,1,16,0,716,3,32
+Índice simple,2,6,0,716,0,32
+Índice simple,3,6,16,716,0,32
+Índice de cobertura,1,5,0,33,2,32
+Índice de cobertura,2,1,0,33,0,32
+Índice de cobertura,3,1,0,33,0,32
