@@ -1,0 +1,15 @@
+PRINT 'ESCENARIO 2: ESTABLECIMIENTO Y ACTIVIDAD';
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+
+SELECT
+    IdEstablecimiento,
+    IdActividad,
+    COUNT_BIG(*) AS Cantidad_Registros,
+    SUM(Cantidad) AS Total_Consultas
+FROM dbo.FACT_ATENCION
+GROUP BY IdEstablecimiento, IdActividad;
+
+SET STATISTICS IO OFF;
+SET STATISTICS TIME OFF;
