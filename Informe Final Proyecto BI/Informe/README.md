@@ -1,5 +1,5 @@
-## Presentación del proyecto
+## Informe final del proyecto
 
-Esta carpeta contiene la presentación final del proyecto de Business Intelligence para EsSalud.
+Esta carpeta contiene el informe final del proyecto de Business Intelligence para EsSalud, desarrollado en el curso de Base de Datos Avanzado y Big Data.
 
-La presentación resume la problemática, los objetivos, la solución tecnológica, los dashboards, los experimentos y los principales resultados obtenidos durante el desarrollo del proyecto.
+El documento presenta el desarrollo de la solución, el procesamiento de datos, los dashboards, los experimentos realizados en SQL Server y Databricks, las evidencias y las conclusiones del proyecto.
